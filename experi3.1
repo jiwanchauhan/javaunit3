@@ -1,0 +1,262 @@
+// -----------------------------------------
+//  ONE SINGLE JAVA FILE FOR ALL TASKS
+//  Includes:
+//  1. LoginServlet (Part A)
+//  2. EmployeeServlet (Part B)
+//  3. AttendanceServlet (Part C)
+// -----------------------------------------
+
+import java.io.*;
+import java.sql.*;
+import javax.servlet.*;
+import javax.servlet.http.*;
+
+
+// --------------------------------------------------
+// PART A : LOGIN SERVLET
+// --------------------------------------------------
+public class LoginServlet extends HttpServlet {
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+
+        String user = request.getParameter("username");
+        String pass = request.getParameter("password");
+
+        if (user.equals("admin") && pass.equals("1234")) {
+            out.println("<h2>Welcome " + user + "!</h2>");
+        } else {
+            out.println("<h2>Invalid Username or Password!</h2>");
+        }
+    }
+}
+
+/*
+===================== login.html =====================
+
+<!DOCTYPE html>
+<html>
+<body>
+    <h2>User Login</h2>
+    <form action="LoginServlet" method="post">
+        Username: <input type="text" name="username"><br><br>
+        Password: <input type="password" name="password"><br><br>
+        <input type="submit" value="Login">
+    </form>
+</body>
+</html>
+
+======================================================
+*/
+
+
+
+// --------------------------------------------------
+// PART B : EMPLOYEE SERVLET + JDBC
+// --------------------------------------------------
+public class EmployeeServlet extends HttpServlet {
+
+    String url = "jdbc:mysql://localhost:3306/testdb";
+    String user = "root";
+    String pass = "root";
+
+    protected void doGet(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+        displayAll(res);
+    }
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+
+        String id = req.getParameter("empid");
+
+        if (id == null || id.equals("")) {
+            displayAll(res);
+        } else {
+            searchEmployee(res, Integer.parseInt(id));
+        }
+    }
+
+
+    // Show all employees
+    void displayAll(HttpServletResponse res) throws IOException {
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(url, user, pass);
+
+            Statement st = con.createStatement();
+            ResultSet rs = st.executeQuery("SELECT * FROM Employee");
+
+            out.println("<h2>Employee List</h2>");
+            out.println("<table border='1'>");
+            out.println("<tr><th>ID</th><th>Name</th><th>Salary</th></tr>");
+
+            while (rs.next()) {
+                out.println("<tr><td>" + rs.getInt(1) + "</td><td>"
+                        + rs.getString(2) + "</td><td>" + rs.getDouble(3) + "</td></tr>");
+            }
+            out.println("</table>");
+
+            con.close();
+        } catch (Exception e) {
+            out.println(e);
+        }
+    }
+
+
+    // Search by ID
+    void searchEmployee(HttpServletResponse res, int empid) throws IOException {
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(url, user, pass);
+
+            PreparedStatement ps = con.prepareStatement("SELECT * FROM Employee WHERE EmpID=?");
+            ps.setInt(1, empid);
+
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                out.println("<h2>Employee Details</h2>");
+                out.println("<p><b>ID:</b> " + rs.getInt(1) + "</p>");
+                out.println("<p><b>Name:</b> " + rs.getString(2) + "</p>");
+                out.println("<p><b>Salary:</b> " + rs.getDouble(3) + "</p>");
+            } else {
+                out.println("<h2>No Employee Found!</h2>");
+            }
+
+            con.close();
+        } catch (Exception e) {
+            out.println(e);
+        }
+    }
+}
+
+/*
+================ employee.html =====================
+
+<!DOCTYPE html>
+<html>
+<body>
+    <h2>Employee Search</h2>
+    <form action="EmployeeServlet" method="post">
+        Enter Employee ID: <input type="number" name="empid">
+        <input type="submit" value="Search">
+    </form>
+
+    <br><br>
+    <a href="EmployeeServlet">View All Employees</a>
+</body>
+</html>
+
+====================================================
+*/
+
+
+
+// --------------------------------------------------
+// PART C : ATTENDANCE SERVLET + JSP
+// --------------------------------------------------
+public class AttendanceServlet extends HttpServlet {
+
+    String url = "jdbc:mysql://localhost:3306/testdb";
+    String user = "root";
+    String pass = "root";
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse res)
+            throws ServletException, IOException {
+
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+
+        int sid = Integer.parseInt(req.getParameter("sid"));
+        String date = req.getParameter("date");
+        String status = req.getParameter("status");
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(url, user, pass);
+
+            PreparedStatement ps = con.prepareStatement(
+                    "INSERT INTO Attendance VALUES(?,?,?)");
+
+            ps.setInt(1, sid);
+            ps.setString(2, date);
+            ps.setString(3, status);
+
+            ps.executeUpdate();
+            con.close();
+
+            out.println("<h2>Attendance Saved Successfully!</h2>");
+
+        } catch (Exception e) {
+            out.println(e);
+        }
+    }
+}
+
+/*
+================ attendance.jsp ====================
+
+<!DOCTYPE html>
+<html>
+<body>
+<h2>Student Attendance</h2>
+
+<form action="AttendanceServlet" method="post">
+    Student ID: <input type="number" name="sid"><br><br>
+    Date: <input type="date" name="date"><br><br>
+    Status:
+    <select name="status">
+        <option value="Present">Present</option>
+        <option value="Absent">Absent</option>
+    </select><br><br>
+
+    <input type="submit" value="Submit Attendance">
+</form>
+
+</body>
+</html>
+
+====================================================
+*/
+ONE SINGLE WEB.XML for all Servlets
+<web-app>
+
+    <servlet>
+        <servlet-name>LoginServlet</servlet-name>
+        <servlet-class>LoginServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>LoginServlet</servlet-name>
+        <url-pattern>/LoginServlet</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <servlet-class>EmployeeServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>EmployeeServlet</servlet-name>
+        <url-pattern>/EmployeeServlet</url-pattern>
+    </servlet-mapping>
+
+    <servlet>
+        <servlet-name>AttendanceServlet</servlet-name>
+        <servlet-class>AttendanceServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>AttendanceServlet</servlet-name>
+        <url-pattern>/AttendanceServlet</url-pattern>
+    </servlet-mapping>
+
+</web-app>
+
